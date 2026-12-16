@@ -15,17 +15,34 @@ import streamlit as st
 
 from bourse.config import PROJECT_ROOT
 
+SYNC_ERRORS: list[str] = []
+
 
 @st.cache_data(ttl=1800, show_spinner="Synchronisation des données depuis Databricks…")
+def _sync_cached(volume: str, local_dir: str) -> int:
+    from bourse.databricks import sync_volume_to_local
+
+    errors: list[str] = []
+    n = sync_volume_to_local(volume, local_dir, errors=errors)
+    if errors:  # une exception n'est pas mise en cache : nouvel essai au prochain chargement de page
+        raise RuntimeError("\n".join(errors))
+    return n
+
+
 def sync_from_volume() -> int:
     """Databricks Apps : copie locale des tables du Volume (pas de montage /Volumes dans les apps).
-    Rafraîchie toutes les 30 min ; ne fait rien en local (variable BOURSE_VOLUME_PATH absente)."""
+    Rafraîchie toutes les 30 min ; ne fait rien en local (variable BOURSE_VOLUME_PATH absente).
+    En cas d'échec (droits, authentification), les erreurs sont dans SYNC_ERRORS et la synchro est
+    retentée au chargement suivant."""
     volume = os.getenv("BOURSE_VOLUME_PATH")
     if not volume:
         return 0
-    from bourse.databricks import sync_volume_to_local
-
-    return sync_volume_to_local(volume, os.getenv("BOURSE_DATA_DIR", "/tmp/bourse_data"))
+    SYNC_ERRORS.clear()
+    try:
+        return _sync_cached(volume, os.getenv("BOURSE_DATA_DIR", "/tmp/bourse_data"))
+    except Exception as exc:
+        SYNC_ERRORS.extend(str(exc).splitlines() or [type(exc).__name__])
+        return 0
 
 
 @st.cache_resource

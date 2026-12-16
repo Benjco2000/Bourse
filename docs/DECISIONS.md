@@ -252,4 +252,5 @@ version de pandas (locale ou Databricks), un Parquet en microsecondes est relu e
 aucune logique propre à Databricks dans les traitements. Secrets lus dans le scope `bourse`.
 
 **D-DBX3 — Application** : Databricks Apps n'a pas le montage `/Volumes` ; l'app copie les tables du Volume
-sur son disque local (API Files, incrémental, toutes les 30 min) et charge le modèle depuis Unity Catalog.
+sur son disque local (API Files, incrémental, toutes les 30 min) et charge le modèle depuis Unity Catalog. Une synchronisation en échec (droits manquants) est affichée dans l'app avec l'erreur et n'est pas
+mise en cache : elle est retentée au chargement suivant.

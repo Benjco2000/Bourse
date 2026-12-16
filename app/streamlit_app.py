@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -60,6 +61,23 @@ with st.sidebar:
     last = data.last_update()
     st.caption(f"Dernière mise à jour : {last:%d/%m/%Y %H:%M} UTC" if last is not None else "Aucune donnée chargée")
     st.caption("Données : Financial Modeling Prep. Ceci n'est pas un conseil en investissement.")
+
+if companies.empty and os.getenv("BOURSE_VOLUME_PATH"):
+    st.title("Bourse")
+    volume = os.getenv("BOURSE_VOLUME_PATH")
+    if data.SYNC_ERRORS:
+        st.error(
+            f"Lecture du Volume `{volume}` impossible :\n\n"
+            + "\n".join(f"- `{e}`" for e in data.SYNC_ERRORS)
+            + "\n\nVérifiez que le principal de service de l'application a les droits `USE CATALOG` sur "
+            "`workspace`, `USE SCHEMA` sur `workspace.bourse` et `READ VOLUME` sur `workspace.bourse.lake` "
+            "(docs/DEPLOY_DATABRICKS.md, étape 6), puis rechargez la page.",
+            icon=":material/error:",
+        )
+    else:
+        st.info(f"Aucune table trouvée dans le Volume `{volume}` : lancez d'abord le job quotidien "
+                "(notebook `01_daily_refresh`), puis rechargez la page.", icon=":material/info:")
+    st.stop()
 
 if companies.empty:
     st.title("Bourse")

@@ -107,3 +107,17 @@ def test_vectorized_ttm_requires_complete_consecutive_quarters():
     assert len(t) == 2
     assert t["revenue"].isna().all()  # un trimestre manquant -> pas de somme partielle
     assert t["free_cash_flow"].tolist() == [4.0, 4.0]
+
+
+def test_sync_volume_reports_permission_error(tmp_path):
+    """Droits manquants sur le Volume : erreur remontée (affichée par l'app), pas ignorée en silence."""
+    class Denied:
+        class files:  # noqa: N801
+            @staticmethod
+            def list_directory_contents(path):
+                raise PermissionError("User does not have READ VOLUME on Volume 'workspace.bourse.lake'")
+
+    errors: list[str] = []
+    assert sync_volume_to_local("/V", tmp_path, client=Denied(), errors=errors) == 0
+    assert errors and all("READ VOLUME" in e for e in errors)
+    assert not any("/V/app" in e or "/V/silver" in e for e in errors if "not found" in e.lower())

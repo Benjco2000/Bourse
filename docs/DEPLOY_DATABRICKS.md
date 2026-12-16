@@ -105,13 +105,25 @@ depuis votre poste, ou bouton *Deploy* du dossier Git si disponible).
 1. *Compute* → *Apps* → *Create app* → *Custom* → nom `bourse` → *Create*.
 2. *Deploy* → chemin du code source : le dossier Git `/Workspace/Users/<votre e-mail>/Bourse`.
    `app.yaml` (racine du dépôt) lance Streamlit ; `requirements.txt` est installé automatiquement.
-3. **Droits du principal de service de l'application** (affiché dans l'onglet *Authorization* de l'app) —
-   *Catalog* → `workspace` → `bourse` → *Permissions* → *Grant* :
+3. **Droits du principal de service de l'application** (son *Application ID*, onglet *Authorization* de
+   l'app) — **avant la première ouverture de l'app**. Dans *SQL Editor* (warehouse serverless) ou une
+   cellule `%sql` d'un notebook :
+   ```sql
+   GRANT USE CATALOG ON CATALOG workspace TO `<application-id>`;
+   GRANT USE SCHEMA ON SCHEMA workspace.bourse TO `<application-id>`;
+   GRANT READ VOLUME ON VOLUME workspace.bourse.lake TO `<application-id>`;
+   ```
+   Pour le modèle : *Catalog* → `workspace` → `bourse` → *Models* → `bourse_pfcf` → *Permissions* →
+   *Grant* → `EXECUTE`. Récapitulatif :
    - `USE CATALOG` sur `workspace`, `USE SCHEMA` sur `workspace.bourse` ;
    - `READ VOLUME` sur `workspace.bourse.lake` (l'app copie les tables du Volume au démarrage puis toutes
      les 30 min) ;
    - `EXECUTE` sur le modèle `workspace.bourse.bourse_pfcf` (simulateur de la page Valorisation IA).
-4. Ouvrez l'URL de l'application.
+4. Ouvrez l'URL de l'application. Au premier chargement, elle copie les tables du Volume (1 à 2 min).
+
+**Dépannage** : si l'app affiche « Lecture du Volume impossible », un droit manque (le message cite
+l'erreur) ; accordez-le puis rechargez la page. « Aucune table trouvée dans le Volume » : lancez d'abord
+`01_daily_refresh`. Le détail est aussi dans l'onglet *Logs* de l'app.
 
 En Free Edition, une application s'arrête automatiquement 24 h après son démarrage ou son dernier
 déploiement : relancez-la depuis *Compute → Apps* (*Start*).

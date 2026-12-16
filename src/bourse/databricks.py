@@ -84,9 +84,14 @@ def publish_tables(settings, catalog: str = DEFAULT["catalog"], schema: str = DE
 
 
 def sync_volume_to_local(volume: str, local_dir: str | Path, client: Any = None,
-                         layers: tuple[str, ...] = ("silver", "core", "gold", "ops", "app")) -> int:
+                         layers: tuple[str, ...] = ("silver", "core", "gold", "ops", "app"),
+                         errors: list[str] | None = None) -> int:
     """Copie (incrémentale) des tables du Volume vers le disque local de l'application Databricks Apps,
-    qui n'a pas accès au montage /Volumes. Utilise l'API Files (SDK Databricks)."""
+    qui n'a pas accès au montage /Volumes. Utilise l'API Files (SDK Databricks).
+
+    Les erreurs (droits manquants, Volume introuvable…) sont journalisées en WARNING et ajoutées à `errors`
+    pour être affichées dans l'application."""
+    errors = errors if errors is not None else []
     if client is None:
         from databricks.sdk import WorkspaceClient  # type: ignore
 
@@ -98,8 +103,12 @@ def sync_volume_to_local(volume: str, local_dir: str | Path, client: Any = None,
     for layer in layers:
         try:
             entries = list(client.files.list_directory_contents(f"{volume.rstrip('/')}/{layer}"))
-        except Exception as exc:  # couche absente
-            log.debug("Synchro : %s ignoré (%s)", layer, exc)
+        except Exception as exc:
+            if "not found" in str(exc).lower() and layer in ("app", "silver"):
+                continue  # couche facultative
+            msg = f"{volume}/{layer} : {type(exc).__name__} — {str(exc)[:300]}"
+            log.warning("Synchro impossible : %s", msg)
+            errors.append(msg)
             continue
         for e in entries:
             if getattr(e, "is_directory", False):
