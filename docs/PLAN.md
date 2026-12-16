@@ -25,7 +25,7 @@ Compléments réalisés après le lot 8 :
 | Lot | Contenu | Statut |
 |---|---|---|
 | 8 bis | Univers élargi dans l'application (~1 000 sociétés, jeu de données réduit), lac de données unique app + ML | ✅ |
-| 10 bis | Déploiement Databricks Free Edition : notebooks de jobs, bundle, app, registre Unity Catalog (`docs/DEPLOY_DATABRICKS.md`) | ✅ préparé, non testé sur un workspace réel |
+| 10 bis | Déploiement Databricks Free Edition : notebooks de jobs, bundle, app, registre Unity Catalog (`docs/DEPLOY_DATABRICKS.md`) | ✅ déployé et validé sur Free Edition (déc. 2026) : jobs, modèle Unity Catalog, application |
 
 ## Phase 2 — Extension de l'univers
 
