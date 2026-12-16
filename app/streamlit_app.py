@@ -89,4 +89,15 @@ if companies.empty:
     )
     st.stop()
 
+late = data.staleness()
+if late:
+    last, days = late
+    st.warning(
+        f"Données en retard : dernière mise à jour le {last:%d/%m/%Y}, il y a {days} jours ouvrés. "
+        "Le job quotidien ne tourne plus : vérifiez sa planification dans Databricks (*Jobs & Pipelines* → "
+        "`bourse_daily` → *Schedules & Triggers*), puis lancez *Run now* (le retard est rattrapé en un run) — "
+        "ou `bourse run` en local.",
+        icon=":material/schedule:",
+    )
+
 nav.run()

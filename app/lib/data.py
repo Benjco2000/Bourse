@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 
 import duckdb
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -140,6 +141,33 @@ def last_update() -> pd.Timestamp | None:
         return None
     ok = runs[runs["status"].isin(["success", "partial"])]
     return ok["ended_at"].max() if not ok.empty else None
+
+
+STALE_BUSINESS_DAYS = 3  # au-delà, bandeau d'alerte : le job quotidien ne tourne plus
+
+
+def last_ingest() -> pd.Timestamp | None:
+    """Fin du dernier run réussi ayant interrogé FMP (étape ingest) — les runs ML ou de transformation seule
+    ne comptent pas : ils ne rafraîchissent pas les cours."""
+    runs = table("ops", "pipeline_runs")
+    if runs.empty or "steps" not in runs:
+        return None
+    ok = runs[runs["status"].isin(["success", "partial"]) & runs["steps"].fillna("").str.contains("ingest")]
+    return pd.Timestamp(ok["ended_at"].max()) if not ok.empty else None
+
+
+def staleness(now: pd.Timestamp | None = None) -> tuple[pd.Timestamp, int] | None:
+    """(date de la dernière mise à jour, jours ouvrés écoulés) si les données sont en retard, sinon None.
+    Rien en mode démo."""
+    if data_location()[1]:
+        return None
+    last = last_ingest()
+    if last is None or pd.isna(last):
+        return None
+    now = now or pd.Timestamp.now(tz="UTC")
+    last_day = (last.tz_localize("UTC") if last.tzinfo is None else last).date()
+    days = int(np.busday_count(last_day, now.date()))
+    return (last, days) if days > STALE_BUSINESS_DAYS else None
 
 
 # ------------------------------------------------------------------ watchlist

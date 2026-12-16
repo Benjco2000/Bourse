@@ -254,3 +254,8 @@ aucune logique propre à Databricks dans les traitements. Secrets lus dans le sc
 **D-DBX3 — Application** : Databricks Apps n'a pas le montage `/Volumes` ; l'app copie les tables du Volume
 sur son disque local (API Files, incrémental, toutes les 30 min) et charge le modèle depuis Unity Catalog. Une synchronisation en échec (droits manquants) est affichée dans l'app avec l'erreur et n'est pas
 mise en cache : elle est retentée au chargement suivant.
+
+**D-DBX4 — Alerte de fraîcheur dans l'app.** Un job planifié peut cesser de tourner sans aucun run en échec
+(donc sans notification). L'application affiche un bandeau sur toutes les pages si le dernier run réussi
+comprenant l'étape `ingest` date de plus de 3 jours ouvrés (`STALE_BUSINESS_DAYS`, app/lib/data.py) ; les
+runs ML ou de transformation seule ne comptent pas. Jamais en mode démo.

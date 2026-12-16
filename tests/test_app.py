@@ -110,3 +110,33 @@ def test_new_pages_with_sparse_data(sparse_env, page):
     at.switch_page(page)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
+
+
+def test_stale_data_banner(demo_env):
+    """Dernier run d'ingestion trop ancien (hors démo) : bandeau d'alerte sur toutes les pages."""
+    import pandas as pd
+
+    runs = demo_env.read("ops", "pipeline_runs")
+    runs["ended_at"] = pd.Timestamp("2026-11-28 23:40")
+    demo_env.write("ops", "pipeline_runs", runs)
+    demo_env.write_json("ops", "data_mode", {"demo": False})
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Données en retard" in w.value for w in at.warning)
+
+
+def test_staleness_rules(demo_env, monkeypatch):
+    import sys
+
+    import pandas as pd
+
+    sys.path.insert(0, str(Path(APP).parent))
+    from lib import data
+
+    monkeypatch.setattr(data, "data_location", lambda: (demo_env.root, False))
+    monkeypatch.setattr(data, "last_ingest", lambda: pd.Timestamp("2026-12-11 23:40"))  # vendredi soir
+    assert data.staleness(pd.Timestamp("2026-12-15 10:00", tz="UTC")) is None   # 2 jours ouvrés
+    assert data.staleness(pd.Timestamp("2026-12-17 10:00", tz="UTC"))[1] == 4  # 4 jours ouvrés
+    monkeypatch.setattr(data, "data_location", lambda: (demo_env.root, True))
+    assert data.staleness(pd.Timestamp("2027-01-17 10:00", tz="UTC")) is None   # démo : jamais

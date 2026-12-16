@@ -125,6 +125,14 @@ depuis votre poste, ou bouton *Deploy* du dossier Git si disponible).
 l'erreur) ; accordez-le puis rechargez la page. « Aucune table trouvée dans le Volume » : lancez d'abord
 `01_daily_refresh`. Le détail est aussi dans l'onglet *Logs* de l'app.
 
+**Job quotidien qui ne tourne plus** (constaté en Free Edition : plus aucun run, sans erreur). L'app
+affiche « Données en retard » quand la dernière ingestion réussie date de plus de 3 jours ouvrés. Dans
+*Jobs & Pipelines* → `bourse_daily` → *Schedules & Triggers* : *Resume* si le statut est *Paused*, sinon
+*Edit trigger* et enregistrer de nouveau ; puis *Run now* (l'ingestion incrémentale rattrape tout le retard
+en un run). Vérifier aussi `bourse_ml_retrain`. Un déploiement du bundle en mode développement met en pause
+les planifications. La Free Edition n'a pas de garantie de service : pour une planification fiable, compte
+payant ou déclenchement externe (API Jobs).
+
 En Free Edition, une application s'arrête automatiquement 24 h après son démarrage ou son dernier
 déploiement : relancez-la depuis *Compute → Apps* (*Start*).
 
